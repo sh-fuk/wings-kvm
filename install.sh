@@ -73,7 +73,7 @@ if [ -f "$WINGS" ] && [ ! -f "$BACKUP" ]; then
   info "元の wings を $BACKUP に退避しました"
 fi
 install -m 755 "$TMP/wings_linux_$ARCH" "$WINGS"
-info "$WINGS を置き換えました: $("$WINGS" --version 2>/dev/null | head -n1 || echo "$VERSION")"
+info "$WINGS を置き換えました: $("$WINGS" version 2>/dev/null | head -n1 || echo "$VERSION")"
 
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' > "$UDEV_RULE"
 udevadm control --reload 2>/dev/null || true

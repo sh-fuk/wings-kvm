@@ -13,13 +13,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fake existing wings
         run: |
-          printf '#!/bin/sh\necho stock-wings\n' | sudo tee /usr/local/bin/wings >/dev/null
+          printf '#!/bin/sh\necho "wings vv1.12.1"\necho stock-wings\n' | sudo tee /usr/local/bin/wings >/dev/null
           sudo chmod 755 /usr/local/bin/wings
       - name: Install
         run: sudo bash install.sh
       - name: Verify install
         run: |
-          /usr/local/bin/wings version | tee /dev/stderr | grep -q -- '-kvm'
+          /usr/local/bin/wings version | tee /dev/stderr | grep -q -- 'v1.12.1-kvm'
           grep -q stock-wings /usr/local/bin/wings.orig
           grep -q 'MODE="0666"' /etc/udev/rules.d/99-kvm.rules
       - name: Uninstall

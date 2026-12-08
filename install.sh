@@ -55,9 +55,28 @@ if [ ! -e /dev/kvm ]; then
   fi
 fi
 
+# 現在の（改造前の）wings と同じバージョンを選ぶ。パネルとの互換性を保つため。
+current_version() {
+  local bin="$WINGS"
+  [ -f "$BACKUP" ] && bin="$BACKUP"
+  [ -x "$bin" ] || return 0
+  "$bin" version 2>/dev/null | head -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true
+}
+
+release_exists() {
+  curl -fsIL -o /dev/null "https://github.com/$REPO/releases/download/$1/checksums.txt"
+}
+
 if [ "$VERSION" = "latest" ]; then
-  VERSION="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n1)"
-  [ -n "$VERSION" ] || die "最新リリースを取得できません"
+  CUR="$(current_version)"
+  if [ -n "$CUR" ] && release_exists "v$CUR-kvm"; then
+    VERSION="v$CUR-kvm"
+    info "現在の wings v$CUR に合わせて $VERSION を使用します"
+  else
+    [ -n "$CUR" ] && warn "wings v$CUR 用のビルドがありません。最新リリースを使用します（パネルとの互換性に注意）"
+    VERSION="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n1)"
+    [ -n "$VERSION" ] || die "最新リリースを取得できません"
+  fi
 fi
 BASE="https://github.com/$REPO/releases/download/$VERSION"
 

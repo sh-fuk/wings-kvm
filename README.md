@@ -13,7 +13,7 @@ curl -fsSL https://raw.githubusercontent.com/sh-fuk/wings-kvm/main/install.sh | 
 
 スクリプトが行うこと:
 
-1. アーキテクチャ（amd64 / arm64）と `/dev/kvm` の有無を確認
+1. アーキテクチャ（amd64 / arm64）と `/dev/kvm` の有無を確認し、**現在の Wings と同じバージョン**の KVM 版を選択（パネルとの互換性維持のため）
 2. 現在の `wings` を `wings.orig` に退避
 3. Releases からバイナリを取得し SHA-256 を検証して置き換え
 4. udev ルールで `/dev/kvm` を `0666` に（コンテナ内の一般ユーザーから使えるように）
@@ -26,6 +26,8 @@ curl -fsSL https://raw.githubusercontent.com/sh-fuk/wings-kvm/main/install.sh | 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/sh-fuk/wings-kvm/main/install.sh | sudo WINGS_KVM_VERSION=v1.13.6-kvm bash
 ```
+
+対応バージョンが無い場合は Issue でお知らせください（Actions の `release` を `upstream=vX.Y.Z` で実行すると追加できます）。
 
 ## 元に戻す
 

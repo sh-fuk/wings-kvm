@@ -1,0 +1,28 @@
+diff --git a/environment/docker/container.go b/environment/docker/container.go
+index 573d0ec..02a4f6e 100644
+--- a/environment/docker/container.go
++++ b/environment/docker/container.go
+@@ -5,6 +5,7 @@ import (
+ 	"context"
+ 	"fmt"
+ 	"io"
++	"os"
+ 	"strconv"
+ 	"strings"
+ 	"time"
+@@ -324,6 +325,15 @@ func (e *Environment) Create() error {
+ 		UsernsMode:  container.UsernsMode(cfg.Docker.UsernsMode),
+ 	}
+ 
++	// wings-kvm: pass /dev/kvm into the container when the host has it (hardware-accelerated QEMU).
++	if _, err := os.Stat("/dev/kvm"); err == nil {
++		hostConf.Resources.Devices = append(hostConf.Resources.Devices, container.DeviceMapping{
++			PathOnHost:        "/dev/kvm",
++			PathInContainer:   "/dev/kvm",
++			CgroupPermissions: "rwm",
++		})
++	}
++
+ 	if _, err := e.client.ContainerCreate(ctx, conf, hostConf, nil, nil, e.Id); err != nil {
+ 		return errors.Wrap(err, "environment/docker: failed to create container")
+ 	}

@@ -1,0 +1,65 @@
+name: release
+
+on:
+  push:
+    tags: ["v*-kvm"]
+  workflow_dispatch:
+    inputs:
+      upstream:
+        description: "Upstream Wings tag (e.g. v1.13.6)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve versions
+        id: v
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            UPSTREAM="${{ inputs.upstream }}"
+          else
+            UPSTREAM="${GITHUB_REF_NAME%-kvm}"
+          fi
+          echo "upstream=$UPSTREAM" >> "$GITHUB_OUTPUT"
+          echo "tag=$UPSTREAM-kvm" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch upstream Wings and apply patch
+        run: |
+          git clone --depth 1 --branch "${{ steps.v.outputs.upstream }}" https://github.com/pterodactyl/wings.git upstream
+          git -C upstream apply "$GITHUB_WORKSPACE/patches/kvm.patch"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: upstream/go.mod
+          cache: false
+
+      - name: Build
+        working-directory: upstream
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p ../dist
+          for arch in amd64 arm64; do
+            GOOS=linux GOARCH=$arch go build -trimpath \
+              -ldflags "-s -w -X github.com/pterodactyl/wings/system.Version=${{ steps.v.outputs.tag }}" \
+              -o ../dist/wings_linux_$arch wings.go
+          done
+          cd ../dist && sha256sum wings_linux_* > checksums.txt && cat checksums.txt
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.v.outputs.tag }}"
+          NOTES="Pterodactyl Wings ${{ steps.v.outputs.upstream }} + /dev/kvm passthrough patch."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* LICENSE-WINGS --clobber
+          else
+            gh release create "$TAG" dist/* LICENSE-WINGS --title "$TAG" --notes "$NOTES"
+          fi

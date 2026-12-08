@@ -28,6 +28,7 @@ jobs:
           fi
           echo "upstream=$UPSTREAM" >> "$GITHUB_OUTPUT"
           echo "tag=$UPSTREAM-kvm" >> "$GITHUB_OUTPUT"
+          echo "version=${UPSTREAM#v}-kvm" >> "$GITHUB_OUTPUT"
 
       - name: Fetch upstream Wings and apply patch
         run: |
@@ -47,7 +48,7 @@ jobs:
           mkdir -p ../dist
           for arch in amd64 arm64; do
             GOOS=linux GOARCH=$arch go build -trimpath \
-              -ldflags "-s -w -X github.com/pterodactyl/wings/system.Version=${{ steps.v.outputs.tag }}" \
+              -ldflags "-s -w -X github.com/pterodactyl/wings/system.Version=${{ steps.v.outputs.version }}" \
               -o ../dist/wings_linux_$arch wings.go
           done
           cd ../dist && sha256sum wings_linux_* > checksums.txt && cat checksums.txt
